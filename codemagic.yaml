@@ -9,12 +9,15 @@ workflows:
       - name: Set Android SDK location
         script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
-      - name: Install NDK and CMake
+      - name: Install Android SDK Platform 37.0 and create alias
         script: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
             "ndk;27.1.12297006" \
             "cmake;3.22.1"
+          ln -s "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
       - name: Grant execute permission for gradlew
         script: |
           chmod +x gradlew
