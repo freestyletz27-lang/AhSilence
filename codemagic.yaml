@@ -11,7 +11,10 @@ workflows:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
       - name: Install NDK and CMake
         script: |
-          sdkmanager "ndk;27.1.12297006" "cmake;3.22.1"
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;27.1.12297006" \
+            "cmake;3.22.1"
       - name: Build Android Debug APK
         script: |
           ./gradlew assembleDebug
