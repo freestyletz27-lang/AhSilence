@@ -3,8 +3,6 @@ name: Build APK
 on:
   push:
     branches: [ master ]
-  pull_request:
-    branches: [ master ]
 
 jobs:
   build:
@@ -24,18 +22,18 @@ jobs:
       with:
         packages: ''
 
-    - name: Install Android platform, build-tools, NDK and CMake
+    - name: Install SDK components
       run: |
         yes | sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
 
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v3
-
-    - name: Grant execute permission for gradlew
+    - name: Grant execute permission
       run: chmod +x gradlew
 
+    - name: Verify Gradle
+      run: ./gradlew --version
+
     - name: Build Debug APK
-      run: ./gradlew clean assembleDebug
+      run: ./gradlew clean assembleDebug --stacktrace
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
