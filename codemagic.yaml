@@ -2,7 +2,7 @@ workflows:
   android-workflow:
     name: AhSilence Android Build
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       java: 21
     scripts:
@@ -17,18 +17,18 @@ workflows:
             "ndk;27.1.12297006" \
             "cmake;3.22.1"
 
-          # Corrige o libs.versions.toml automaticamente
+          # Corrige o libs.versions.toml usando perl (funciona no macOS)
           if [ -f gradle/libs.versions.toml ]; then
-            sed -i -E 's/^compileSdk[[:space:]]*=.*/compileSdk = "36"/' gradle/libs.versions.toml
-            sed -i -E 's/^lifecycleRuntimeKtx[[:space:]]*=.*/lifecycleRuntimeKtx = "2.8.7"/' gradle/libs.versions.toml
-            sed -i -E 's/^composeBom[[:space:]]*=.*/composeBom = "2024.10.01"/' gradle/libs.versions.toml
-            sed -i -E 's/^activityCompose[[:space:]]*=.*/activityCompose = "1.9.3"/' gradle/libs.versions.toml
-            sed -i -E 's/^coreKtx[[:space:]]*=.*/coreKtx = "1.15.0"/' gradle/libs.versions.toml
-            sed -i -E 's/^viewmodelCompose[[:space:]]*=.*/viewmodelCompose = "2.8.7"/' gradle/libs.versions.toml
+            perl -pi -e 's/^compileSdk\s*=\s*".*"/compileSdk = "36"/' gradle/libs.versions.toml
+            perl -pi -e 's/^lifecycleRuntimeKtx\s*=\s*".*"/lifecycleRuntimeKtx = "2.8.7"/' gradle/libs.versions.toml
+            perl -pi -e 's/^composeBom\s*=\s*".*"/composeBom = "2024.10.01"/' gradle/libs.versions.toml
+            perl -pi -e 's/^activityCompose\s*=\s*".*"/activityCompose = "1.9.3"/' gradle/libs.versions.toml
+            perl -pi -e 's/^coreKtx\s*=\s*".*"/coreKtx = "1.15.0"/' gradle/libs.versions.toml
+            perl -pi -e 's/^viewmodelCompose\s*=\s*".*"/viewmodelCompose = "2.8.7"/' gradle/libs.versions.toml
           fi
 
-          # Corrige qualquer compileSdk = 37 que tenha ficado nos arquivos gradle
-          find . \( -name "*.gradle" -o -name "*.gradle.kts" \) -exec sed -i -E 's/compileSdk[[:space:]]*=[[:space:]]*"37"/compileSdk = 36/g; s/compileSdk[[:space:]]*=[[:space:]]*37/compileSdk = 36/g; s/compileSdk[[:space:]]+37/compileSdk = 36/g; s/2\.10\.0/2.8.7/g' {} +
+          # Corrige qualquer compileSdk 37 e versões 2.10.0 remanescentes nos arquivos gradle
+          find . -type f \( -name "*.gradle" -o -name "*.gradle.kts" \) -exec perl -pi -e 's/compileSdk\s*=\s*"?37"?/compileSdk = 36/g; s/2\.10\.0/2.8.7/g' {} +
 
           # Força versões antigas e compatíveis no Gradle
           cat << 'EOF' > init-force-versions.gradle
