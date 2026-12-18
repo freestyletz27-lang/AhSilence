@@ -17,15 +17,35 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
 
-    - name: Setup Android SDK
+    - name: Setup Android SDK (sem o pacote 'tools')
       uses: android-actions/setup-android@v3
+      with:
+        packages: ''  # Evita o erro do pacote 'tools' removido
 
-    - name: Install SDK components
+    - name: Aceitar licenças do Android SDK manualmente
       run: |
-        yes | sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+        mkdir -p $ANDROID_HOME/licenses
+        echo "8933bad161af4178b1185d1a37fbf41ea5269c55" > $ANDROID_HOME/licenses/android-sdk-license
+        echo "d56f5187479451eabf01fb78af6dfcb131a6481e" >> $ANDROID_HOME/licenses/android-sdk-license
+        echo "24333f8a63b6825ea9c5514f83c2829b004d1fee" >> $ANDROID_HOME/licenses/android-sdk-license
+        echo "84831b9409646a918e30573bab4c9c91346d8abd" > $ANDROID_HOME/licenses/android-sdk-preview-license
+        echo "859f317696f67ef3d7f30a50a5560e7834b43903" > $ANDROID_HOME/licenses/android-sdk-arm-dbt-license
+        echo "33b6a2b64607f11b759f320ef9dff4ae5c47d97a" > $ANDROID_HOME/licenses/google-gdk-license
+        echo "d975f751698a77b662f1254ddbeed3901e976f5a" > $ANDROID_HOME/licenses/intel-android-extra-license
+        echo "e9acab5b5fbb560a72cfaecce8946896ff6aab9d" > $ANDROID_HOME/licenses/mips-android-sysimage-license
 
-    - name: Grant execute permission
+    - name: Instalar plataforma, build-tools, NDK e CMake
+      run: |
+        sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+
+    - name: Dar permissão de execução ao gradlew
       run: chmod +x gradlew
 
-    - name: Build Debug APK
-      run: ./gradlew clean assembleDebug --stacktrace --info
+    - name: Compilar APK de Debug
+      run: ./gradlew clean assembleDebug --stacktrace
+
+    - name: Upload do APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-debug
+        path: app/build/outputs/apk/debug/app-debug.apk
