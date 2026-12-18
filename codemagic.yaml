@@ -9,7 +9,7 @@ workflows:
       - name: Set Android SDK location
         script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
-      - name: Install Android SDK Platform 37.0 and create alias
+      - name: Install Android SDK Platform 37.0 and create compatible alias
         script: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
@@ -17,12 +17,18 @@ workflows:
             "build-tools;37.0.0" \
             "ndk;27.1.12297006" \
             "cmake;3.22.1"
-          ln -s "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
+
+          # Remove qualquer link simbólico antigo que possa ter ficado
+          rm -rf "$SDK/platforms/android-37"
+
+          # Copia o diretório real e corrige o caminho interno do package.xml
+          cp -r "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
+          sed -i 's/platforms;android-37\.0/platforms;android-37/g' "$SDK/platforms/android-37/package.xml"
       - name: Grant execute permission for gradlew
         script: |
           chmod +x gradlew
       - name: Build Android Debug APK
         script: |
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-configuration-cache
     artifacts:
       - app/build/outputs/apk/debug/app-debug.apk
