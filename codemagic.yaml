@@ -1,34 +1,58 @@
 workflows:
   android-workflow:
     name: AhSilence Android Build
-    max_build_duration: 120
-    instance_type: mac_mini_m2
+    max_build_duration: 60
+    instance_type: linux_x2
     environment:
       java: 21
     scripts:
-      - name: Set Android SDK location
-        script: |
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
-      - name: Install Android SDK Platform 37.0 and create compatible alias
+      - name: Prepare SDK and patch project versions
         script: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=$SDK" > "$CM_BUILD_DIR/local.properties"
+
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37.0" \
-            "build-tools;37.0.0" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
             "ndk;27.1.12297006" \
             "cmake;3.22.1"
 
-          # Remove qualquer link simbólico antigo que possa ter ficado
-          rm -rf "$SDK/platforms/android-37"
+          # Corrige o libs.versions.toml automaticamente
+          if [ -f gradle/libs.versions.toml ]; then
+            sed -i -E 's/^compileSdk[[:space:]]*=.*/compileSdk = "36"/' gradle/libs.versions.toml
+            sed -i -E 's/^lifecycleRuntimeKtx[[:space:]]*=.*/lifecycleRuntimeKtx = "2.8.7"/' gradle/libs.versions.toml
+            sed -i -E 's/^composeBom[[:space:]]*=.*/composeBom = "2024.10.01"/' gradle/libs.versions.toml
+            sed -i -E 's/^activityCompose[[:space:]]*=.*/activityCompose = "1.9.3"/' gradle/libs.versions.toml
+            sed -i -E 's/^coreKtx[[:space:]]*=.*/coreKtx = "1.15.0"/' gradle/libs.versions.toml
+            sed -i -E 's/^viewmodelCompose[[:space:]]*=.*/viewmodelCompose = "2.8.7"/' gradle/libs.versions.toml
+          fi
 
-          # Copia o diretório real e corrige o caminho interno do package.xml
-          cp -r "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
-          sed -i 's/platforms;android-37\.0/platforms;android-37/g' "$SDK/platforms/android-37/package.xml"
+          # Corrige qualquer compileSdk = 37 que tenha ficado nos arquivos gradle
+          find . \( -name "*.gradle" -o -name "*.gradle.kts" \) -exec sed -i -E 's/compileSdk[[:space:]]*=[[:space:]]*"37"/compileSdk = 36/g; s/compileSdk[[:space:]]*=[[:space:]]*37/compileSdk = 36/g; s/compileSdk[[:space:]]+37/compileSdk = 36/g; s/2\.10\.0/2.8.7/g' {} +
+
+          # Força versões antigas e compatíveis no Gradle
+          cat << 'EOF' > init-force-versions.gradle
+          allprojects {
+              configurations.all {
+                  resolutionStrategy.eachDependency { details ->
+                      if (details.requested.group == 'androidx.lifecycle') {
+                          details.useVersion '2.8.7'
+                      }
+                      if (details.requested.group == 'androidx.activity') {
+                          details.useVersion '1.9.3'
+                      }
+                      if (details.requested.group == 'androidx.core') {
+                          details.useVersion '1.15.0'
+                      }
+                  }
+              }
+          }
+          EOF
       - name: Grant execute permission for gradlew
         script: |
           chmod +x gradlew
       - name: Build Android Debug APK
         script: |
-          ./gradlew assembleDebug --no-configuration-cache
+          ./gradlew assembleDebug -I init-force-versions.gradle --no-configuration-cache
     artifacts:
       - app/build/outputs/apk/debug/app-debug.apk
